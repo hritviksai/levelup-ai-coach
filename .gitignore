@@ -1,0 +1,20 @@
+# Python virtual environment & cache
+.venv/
+__pycache__/
+*.pyc
+
+# Large model weights (GitHub rejects files >100 MB)
+*.gguf
+*.safetensors
+*.bin
+
+# Local generated databases, artifacts & outputs
+*.db
+chroma_db/
+*.joblib
+daily_briefing.md
+
+# Colab / training checkpoints
+levelup_lora/
+levelup_adapter/
+levelup_merged/

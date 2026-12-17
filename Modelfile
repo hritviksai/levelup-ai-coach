@@ -1,0 +1,4 @@
+FROM ./levelup-qwen.gguf
+SYSTEM "Extract the workout log into strict JSON with snake_case exercise name."
+PARAMETER temperature 0.0
+PARAMETER num_ctx 1024
