@@ -47,30 +47,45 @@ Use this path if you just want to run **LevelUp** right away using the published
    .\.venv\Scripts\Activate.ps1
    pip install -r requirements.txt
    ```
-2. **Pull the models into Ollama:**
-   *(Pulls `llama3.2` for multi-tool Agent chat, plus your fine-tuned `levelup-qwen` directly from Hugging Face for fast JSON workout parsing.)*
-   ```powershell
-   ollama pull llama3.2
-   ollama pull hf.co/Hritsss/levelup-qwen-1.5b-gguf
-   ```
-   *(Or download `levelup-qwen.gguf` manually from [Hugging Face](https://huggingface.co/Hritsss/levelup-qwen-1.5b-gguf) into this folder and run `ollama create levelup-qwen -f Modelfile`.)*
+2. **Download & register the models in Ollama:**
+   *(Pulls `llama3.2` for multi-tool Agent chat, and downloads your fine-tuned `levelup-qwen` from Hugging Face so it runs locally without retraining.)*
+   - **Option 1 (Fastest — Direct via Ollama):**
+     ```powershell
+     ollama pull llama3.2
+     ollama pull hf.co/Hritsss/levelup-qwen-1.5b-gguf
+     ollama cp hf.co/Hritsss/levelup-qwen-1.5b-gguf levelup-qwen
+     ```
+     *(Why `ollama cp`? It aliases the long Hugging Face name to `levelup-qwen` so `eval_parser.py` finds it automatically!)*
+   - **Option 2 (Download file directly from Hugging Face):**
+     Download `levelup-qwen.gguf` from **[Hritsss/levelup-qwen-1.5b-gguf](https://huggingface.co/Hritsss/levelup-qwen-1.5b-gguf)** (`Files and versions` tab) into this folder, then register it with the included `Modelfile`:
+     ```powershell
+     ollama create levelup-qwen -f Modelfile
+     ```
 3. **Generate local ML & Vector DB state:**
-   *(Trains the small local Random Forest `.joblib` and embeds the 6 science guides into `chroma_db/`—takes ~15 seconds once.)*
+   *(Trains the local Random Forest `.joblib` and embeds the 6 sports-science guides into `chroma_db/`—takes ~15 seconds once.)*
    ```powershell
    python readiness_model.py
    python rag_knowledge.py
    ```
-4. **Run the AI Coach Agent or Daily Briefing:**
-   ```powershell
-   python agent.py
-   ```
-   *(Or run `python auto_briefing.py` to generate `daily_briefing.md` automatically.)*
+4. **Run the AI Coach Agent, Automation, or Benchmark:**
+   - **Interactive AI Agent** *(chats with you and calls SQLite, ML, and RAG tools autonomously via MCP)*:
+     ```powershell
+     python agent.py
+     ```
+   - **Automated Morning Briefing** *(runs headlessly without typing and saves `daily_briefing.md`)*:
+     ```powershell
+     python auto_briefing.py
+     ```
+   - **Parser Benchmark** *(compares `llama3.2` vs. your fine-tuned `levelup-qwen` on 20 unseen validation examples)*:
+     ```powershell
+     python eval_parser.py
+     ```
 
 ---
 
 ## Path B: Build & Learn Every Step Yourself (Full Walkthrough)
 
-Follow this order if you want to understand **why** each layer exists and build/train everything from scratch.
+Follow this order (after completing **Step 1** and `ollama pull llama3.2` from **Step 2** above) if you want to understand **why** each layer exists and build/train everything from scratch.
 
 1. **Database & RPG Engine (`python db.py`):**
    - *Why:* Python variables vanish when a script ends. `sqlite3` saves workouts permanently to `levelup.db`, awards `+25 XP`, and computes a self-healing consecutive-day streak.
