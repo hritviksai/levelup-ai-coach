@@ -27,78 +27,68 @@ An end-to-end AI/ML engineering project combining **Classic Machine Learning**, 
   - `llama3.2` (3B, detailed rules + JSON mode): `100%` Schema Valid | `90%` Numbers | `65%` `snake_case` | `70%` Clean Notes
   - `levelup-qwen` (1.5B, 1-sentence prompt + JSON mode): `85%` Schema Valid | `70%` Numbers | `75%` `snake_case` | `85%` Clean Notes *(3 validation failures occurred solely because `notes` was wrapped in a 1-item list `["lower back tight"]` instead of a string—a great example of why evaluation suites catch post-quantization edge cases!)*
 
-## Step-by-Step Guide to Run Everything
+## Pre-Trained Model Weights (Hugging Face)
 
-> **Note on Model Weights (`levelup-qwen.gguf`):** GitHub rejects files larger than 100 MB, so the `1.65 GB` fine-tuned `levelup-qwen.gguf` file is excluded via `.gitignore`. You can run Steps 1–7 immediately using `llama3.2`, or recreate `levelup-qwen` yourself in Step 8 using the included `levelup_train.jsonl` and `train_qlora.py`!
+GitHub rejects files larger than 100 MB, so the `1.65 GB` fine-tuned `levelup-qwen.gguf` (`Q8_0`) model is hosted on Hugging Face Hub instead:
+👉 **[Hritsss/levelup-qwen-1.5b-gguf](https://huggingface.co/Hritsss/levelup-qwen-1.5b-gguf)**
 
-### 1. Clone & Set Up Python 3.12 Environment
-```powershell
-git clone https://github.com/hritviksai/levelup-ai-coach.git
-cd levelup-ai-coach
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-```
+---
 
-### 2. Install Ollama & Pull Base LLM
-Install [Ollama](https://ollama.com/), make sure it is running, and pull `llama3.2`:
-```powershell
-ollama pull llama3.2
-```
+## Path A: Quick Start (Use Pre-Trained Model Directly — No Training Needed)
 
-### 3. Initialize the SQLite Database & RPG Stats
-Creates `levelup.db` (`workouts` + `player_stats` tables):
-```powershell
-python db.py
-```
+Use this path if you just want to run **LevelUp** right away using the published fine-tuned model.
 
-### 4. Train the Classic ML Readiness Predictor
-Trains the 100-tree Random Forest and saves `readiness_model.joblib`:
-```powershell
-python readiness_model.py
-```
-
-### 5. Build the Vector DB & Test Filtered RAG
-Creates `chroma_db/`, embeds the 6 sports-science guides locally (`all-MiniLM-L6-v2`), and runs a grounded RAG coaching query:
-```powershell
-python rag_knowledge.py
-```
-
-### 6. Run the Natural-Language Workout Logger
-Parses plain English into `WorkoutLog` via `llama3.2` + `pydantic`, saves to SQLite, awards `+25 XP`, and scores readiness:
-```powershell
-python logger.py
-```
-
-### 7. Test the MCP Server & Client
-Launches `mcp_server.py` over `stdio`, lists all 4 MCP tools, and executes test tool calls:
-```powershell
-python test_mcp.py
-```
-
-### 8. Run the Autonomous AI Agent (Interactive Chat)
-Starts the multi-step tool-calling agent connected to `mcp_server.py` (`type 'quit' to exit`):
-```powershell
-python agent.py
-```
-
-### 9. Run Headless Daily Briefing Automation
-Runs the deterministic MCP workflow once and generates `daily_briefing.md` (can be scheduled daily via Windows Task Scheduler):
-```powershell
-python auto_briefing.py
-```
-
-### 10. (Optional) Fine-Tune Qwen with QLoRA & Run Benchmark
-1. Regenerate or inspect the dataset (`80` train / `20` validation `.jsonl` pairs):
+1. **Clone the repo & create a Python 3.12 virtual environment:**
+   *(Keeps all project libraries isolated without affecting your system Python.)*
    ```powershell
-   python prepare_finetune_data.py
+   git clone https://github.com/hritviksai/levelup-ai-coach.git
+   cd levelup-ai-coach
+   py -3.12 -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   pip install -r requirements.txt
    ```
-2. Run `train_qlora.py` on a GPU with >=12 GB VRAM (e.g., Google Colab free T4 GPU) to train `./levelup_adapter`.
-3. Merge the LoRA adapter into 16-bit `Qwen/Qwen2.5-1.5B-Instruct`, convert to `levelup-qwen.gguf` (`q8_0`) via `llama.cpp`'s `convert_hf_to_gguf.py`, place it in this folder, and register it in Ollama:
+2. **Pull the models into Ollama:**
+   *(Pulls `llama3.2` for multi-tool Agent chat, plus your fine-tuned `levelup-qwen` directly from Hugging Face for fast JSON workout parsing.)*
    ```powershell
-   ollama create levelup-qwen -f Modelfile
+   ollama pull llama3.2
+   ollama pull hf.co/Hritsss/levelup-qwen-1.5b-gguf
    ```
-4. Benchmark `llama3.2` vs. `levelup-qwen` on the 20 unseen validation examples:
+   *(Or download `levelup-qwen.gguf` manually from [Hugging Face](https://huggingface.co/Hritsss/levelup-qwen-1.5b-gguf) into this folder and run `ollama create levelup-qwen -f Modelfile`.)*
+3. **Generate local ML & Vector DB state:**
+   *(Trains the small local Random Forest `.joblib` and embeds the 6 science guides into `chroma_db/`—takes ~15 seconds once.)*
    ```powershell
-   python eval_parser.py
+   python readiness_model.py
+   python rag_knowledge.py
    ```
+4. **Run the AI Coach Agent or Daily Briefing:**
+   ```powershell
+   python agent.py
+   ```
+   *(Or run `python auto_briefing.py` to generate `daily_briefing.md` automatically.)*
+
+---
+
+## Path B: Build & Learn Every Step Yourself (Full Walkthrough)
+
+Follow this order if you want to understand **why** each layer exists and build/train everything from scratch.
+
+1. **Database & RPG Engine (`python db.py`):**
+   - *Why:* Python variables vanish when a script ends. `sqlite3` saves workouts permanently to `levelup.db`, awards `+25 XP`, and computes a self-healing consecutive-day streak.
+2. **Classic ML Readiness Predictor (`python readiness_model.py`):**
+   - *Why:* LLMs are weak at numerical trend math. This generates 200 days of training data (`numpy` + `pandas`), splits 80/20 to prevent overfitting, trains a 100-tree `RandomForestClassifier` (`scikit-learn`), and saves `readiness_model.joblib`.
+3. **LLM Fundamentals (`python llm_test.py`):**
+   - *Why:* Demonstrates next-token prediction, `temperature=0.0` vs `0.9`, JSON mode, and `pydantic` type validation before wiring it into the app.
+4. **Natural-Language Workout Logger (`python logger.py`):**
+   - *Why:* Connects all 3 earlier pieces—turns messy plain English into clean `WorkoutLog` JSON, logs to `levelup.db`, and predicts your ML Readiness Score.
+5. **Vector DB & Filtered RAG (`python rag_knowledge.py`):**
+   - *Why:* Prevents LLM hallucinations by storing trusted sports-science guides in `chromadb` (`all-MiniLM-L6-v2` embeddings) with `body_part` metadata filtering (`where=`) and grounded generation.
+6. **MCP Server & Client Test (`python test_mcp.py`):**
+   - *Why:* Wraps SQLite, ML Readiness, and RAG inside `mcp_server.py` (`MCPServer`) over `stdio` so any AI client can discover and call tools safely using a universal protocol.
+7. **Autonomous AI Agent (`python agent.py`):**
+   - *Why:* Replaces hardcoded tool calls with a multi-step reasoning loop (`think -> call MCP tool -> observe -> repeat`, capped at 5 steps) with conversation memory.
+8. **Headless Automation (`python auto_briefing.py`):**
+   - *Why:* Runs a deterministic non-interactive MCP workflow once, saves `daily_briefing.md`, and can be triggered daily via Windows Task Scheduler (`schtasks`).
+9. **QLoRA Fine-Tuning (`python prepare_finetune_data.py` & `train_qlora.py`):**
+   - *Why:* Prompting a base 3B model isn't always consistent on strict `snake_case` and empty `notes`. `prepare_finetune_data.py` builds 100 `.jsonl` chat examples (`80` train / `20` val), and `train_qlora.py` fine-tunes `Qwen/Qwen2.5-1.5B-Instruct` in 4-bit on a >=12 GB GPU (e.g., Google Colab free T4), which is then merged and exported to `levelup-qwen.gguf` (`q8_0`) for local Ollama via `Modelfile`.
+10. **Evaluation Benchmark (`python eval_parser.py`):**
+    - *Why:* Measures real accuracy on the 20 unseen validation examples (`Valid JSON`, `Exact Numbers`, `Exact snake_case`, `Clean Notes`) instead of guessing whether fine-tuning helped.
