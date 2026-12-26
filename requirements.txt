@@ -5,4 +5,8 @@ joblib
 ollama
 pydantic
 chromadb
+tokenizers<1.0.0
 mcp
+fastapi
+uvicorn
+google-genai

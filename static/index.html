@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LevelUp — RPG AI Fitness Coach</title>
+  <style>
+    :root {
+      --bg: #060913;
+      --panel: #0d1324;
+      --panel-2: #121a31;
+      --border: rgba(56, 189, 248, 0.22);
+      --cyan: #38bdf8;
+      --purple: #a855f7;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.12), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(168, 85, 247, 0.12), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .app-shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 20px;
+      min-height: calc(100vh - 40px);
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.06);
+    }
+
+    /* --- LEFT SIDEBAR --- */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand h1 {
+      font-size: 1.35rem;
+      letter-spacing: 0.06em;
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .rank-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(168, 85, 247, 0.16);
+      border: 1px solid rgba(168, 85, 247, 0.45);
+      color: #d8b4fe;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .stat-box {
+      background: var(--panel-2);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--cyan);
+    }
+
+    .xp-wrap { margin-top: 14px; }
+    .xp-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .xp-track {
+      height: 10px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .xp-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.6);
+      transition: width 0.5s ease;
+    }
+
+    .section-title {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 10px;
+    }
+
+    .chart-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      height: 95px;
+      padding-top: 10px;
+    }
+
+    .bar-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      height: 100%;
+      justify-content: flex-end;
+    }
+
+    .bar-fill {
+      width: 100%;
+      min-height: 6px;
+      border-radius: 6px 6px 2px 2px;
+      background: linear-gradient(180deg, var(--cyan), rgba(56, 189, 248, 0.25));
+      transition: height 0.4s ease;
+    }
+
+    .bar-lbl {
+      font-size: 0.64rem;
+      color: var(--muted);
+      max-width: 44px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .workout-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .workout-item {
+      background: var(--panel-2);
+      border-left: 3px solid var(--cyan);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+    }
+
+    .workout-item strong { color: #f8fafc; }
+    .workout-meta { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+    /* --- MAIN PANEL --- */
+    .main {
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 40px);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      background: var(--panel-2);
+      color: var(--muted);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active {
+      color: #fff;
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.14);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.2);
+    }
+
+    .tab-pane {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .tab-pane.active { display: flex; }
+
+    /* --- CHAT TAB --- */
+    .quick-quests {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .quest-chip {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #bae6fd;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .quest-chip:hover {
+      background: rgba(56, 189, 248, 0.2);
+      transform: translateY(-1px);
+    }
+
+    .chat-box {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 12px;
+      background: rgba(6, 9, 19, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+
+    .msg {
+      max-width: 82%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      color: #fff;
+    }
+
+    .msg.assistant {
+      align-self: flex-start;
+      background: var(--panel-2);
+      border: 1px solid rgba(168, 85, 247, 0.3);
+    }
+
+    .tool-tags {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tool-tag {
+      font-size: 0.7rem;
+      font-family: Consolas, monospace;
+      background: rgba(168, 85, 247, 0.15);
+      color: #e9d5ff;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .chat-form {
+      display: flex;
+      gap: 10px;
+    }
+
+    .chat-input {
+      flex: 1;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.94rem;
+      outline: none;
+    }
+
+    .chat-input:focus { border-color: var(--cyan); }
+
+    .send-btn {
+      background: linear-gradient(135deg, var(--cyan), var(--purple));
+      color: #060913;
+      font-weight: 700;
+      border: none;
+      border-radius: 10px;
+      padding: 0 22px;
+      cursor: pointer;
+    }
+
+    .send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* --- ML READINESS SIMULATOR TAB --- */
+    .sim-grid {
+      display: grid;
+      grid-template-columns: 1fr 280px;
+      gap: 20px;
+      align-items: center;
+      margin-top: 10px;
+    }
+
+    .slider-row {
+      margin-bottom: 18px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+    }
+
+    .slider-head span:last-child {
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .gauge-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .gauge-score {
+      font-size: 2.8rem;
+      font-weight: 800;
+      margin: 10px 0 6px;
+    }
+
+    .gauge-advice {
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    @media (max-width: 900px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .main { height: 70vh; }
+      .sim-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+      <div class="card">
+        <div class="brand">
+          <h1>⚔️ LEVELUP</h1>
+          <span class="rank-pill" id="rankBadge">Iron Novice</span>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">Level</div>
+            <div class="stat-value" id="statLevel">1</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Total XP</div>
+            <div class="stat-value" id="statXp">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Streak</div>
+            <div class="stat-value" id="statStreak">0d</div>
+          </div>
+        </div>
+
+        <div class="xp-wrap">
+          <div class="xp-meta">
+            <span>XP Progress</span>
+            <span id="xpText">0 / 100</span>
+          </div>
+          <div class="xp-track"><div class="xp-fill" id="xpFill"></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">📊 Volume History (kg)</div>
+        <div class="chart-bars" id="volumeChart"></div>
+      </div>
+
+      <div class="card" style="flex: 1;">
+        <div class="section-title">📝 Recent Quests Completed</div>
+        <div class="workout-list" id="workoutList"></div>
+      </div>
+    </aside>
+
+    <!-- RIGHT MAIN WORKSPACE -->
+    <main class="card main">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('chat', this)">⚔️ AI Coach Agent</button>
+        <button class="tab-btn" onclick="switchTab('sim', this)">🎯 ML Readiness Simulator</button>
+        <a href="/docs" target="_blank" class="tab-btn" style="text-decoration:none;">⚙️ API Docs</a>
+      </div>
+
+      <!-- TAB 1: AI COACH CHAT -->
+      <section id="tab-chat" class="tab-pane active">
+        <div class="quick-quests">
+          <button class="quest-chip" onclick="sendQuick('What is my current level, XP, and streak?')">Check RPG Stats</button>
+          <button class="quest-chip" onclick="sendQuick('I slept 5.5 hours, soreness 7, right shoulder hurts. Check readiness and advice.')">Shoulder Recovery Check</button>
+          <button class="quest-chip" onclick="sendQuick('Log squats 4x8 at 80kg, slept 8 hours, soreness 2, felt strong')">Log Squats (+25 XP)</button>
+        </div>
+
+        <div class="chat-box" id="chatBox">
+          <div class="msg assistant">Welcome back, Hunter. Tell me what you trained today, ask for your readiness, or pick a Quick Quest above!</div>
+        </div>
+
+        <form class="chat-form" onsubmit="handleChatSubmit(event)">
+          <input class="chat-input" id="chatInput" placeholder="e.g. did bench press 3x8 at 70kg, slept 7.5 hours, soreness 3" autocomplete="off" />
+          <button class="send-btn" id="sendBtn" type="submit">Send</button>
+        </form>
+      </section>
+
+      <!-- TAB 2: ML READINESS SIMULATOR -->
+      <section id="tab-sim" class="tab-pane">
+        <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 14px;">
+          Drag the sliders to test your saved <strong>100-tree Random Forest</strong> in real time via <code>POST /api/readiness</code>:
+        </p>
+        <div class="sim-grid">
+          <div>
+            <div class="slider-row">
+              <div class="slider-head"><span>Sleep Hours</span><span id="valSleep">7.5 h</span></div>
+              <input type="range" id="inSleep" min="4" max="9.5" step="0.5" value="7.5" oninput="updateReadiness()" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-head"><span>Muscle Soreness (1–10)</span><span id="valSoreness">3</span></div>
+              <input type="range" id="inSoreness" min="1" max="10" step="1" value="3" oninput="updateReadiness()" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-head"><span>Yesterday Volume (kg)</span><span id="valVolume">1500 kg</span></div>
+              <input type="range" id="inVolume" min="500" max="4500" step="100" value="1500" oninput="updateReadiness()" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-head"><span>Days Without Rest</span><span id="valRest">1 day</span></div>
+              <input type="range" id="inRest" min="0" max="6" step="1" value="1" oninput="updateReadiness()" />
+            </div>
+          </div>
+
+          <div class="gauge-card">
+            <div class="stat-label">ML Readiness Prediction</div>
+            <div class="gauge-score" id="simScore">--</div>
+            <div class="gauge-advice" id="simAdvice">Testing...</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const chatHistory = [];
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".tab-pane").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
+      document.getElementById("tab-" + name).classList.add("active");
+      btn.classList.add("active");
+      if (name === "sim") updateReadiness();
+    }
+
+    async function loadStats() {
+      const res = await fetch("/api/stats");
+      const data = await res.json();
+
+      document.getElementById("rankBadge").textContent = data.rank;
+      document.getElementById("statLevel").textContent = data.level;
+      document.getElementById("statXp").textContent = data.xp;
+      document.getElementById("statStreak").textContent = data.streak + "d";
+      document.getElementById("xpText").textContent = `${data.xp_progress} / 100`;
+      document.getElementById("xpFill").style.width = `${data.xp_progress}%`;
+
+      const listEl = document.getElementById("workoutList");
+      listEl.innerHTML = "";
+      if (data.workouts.length === 0) {
+        listEl.innerHTML = `<div style="color:var(--muted);font-size:0.82rem;">No workouts logged yet.</div>`;
+      } else {
+        for (const w of data.workouts) {
+          const item = document.createElement("div");
+          item.className = "workout-item";
+          item.innerHTML = `<strong>${escapeHtml(w.exercise)}</strong> (${w.sets}x${w.reps} @ ${w.weight_kg}kg)
+            <div class="workout-meta">${w.date} • Vol ${w.volume} kg • Soreness ${w.soreness}/10</div>`;
+          listEl.appendChild(item);
+        }
+      }
+
+      const chartEl = document.getElementById("volumeChart");
+      chartEl.innerHTML = "";
+      const recentOrdered = [...data.workouts].reverse();
+      const maxVol = Math.max(...recentOrdered.map(w => w.volume), 1000);
+      for (const w of recentOrdered) {
+        const pct = Math.max(8, Math.round((w.volume / maxVol) * 100));
+        const col = document.createElement("div");
+        col.className = "bar-col";
+        col.title = `${w.exercise}: ${w.volume} kg`;
+        col.innerHTML = `<div class="bar-fill" style="height:${pct}%"></div>
+                         <span class="bar-lbl">${escapeHtml(w.exercise)}</span>`;
+        chartEl.appendChild(col);
+      }
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function addBubble(role, text, tools = []) {
+      const box = document.getElementById("chatBox");
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.textContent = text;
+
+      if (tools.length > 0) {
+        const tags = document.createElement("div");
+        tags.className = "tool-tags";
+        for (const t of tools) {
+          const span = document.createElement("span");
+          span.className = "tool-tag";
+          span.textContent = t;
+          tags.appendChild(span);
+        }
+        div.appendChild(tags);
+      }
+
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      return div;
+    }
+
+    async function sendMessage(text) {
+      const input = document.getElementById("chatInput");
+      const btn = document.getElementById("sendBtn");
+      if (!text.trim()) return;
+
+      addBubble("user", text);
+      input.value = "";
+      btn.disabled = true;
+      const thinkingBubble = addBubble("assistant", "Thinking & calling MCP tools...");
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text, history: chatHistory }),
+        });
+        const data = await res.json();
+        thinkingBubble.remove();
+
+        if (!res.ok) {
+          addBubble("assistant", "Error: " + (data.detail || "Request failed"));
+        } else {
+          chatHistory.push({ role: "user", content: text });
+          chatHistory.push({ role: "assistant", content: data.reply });
+          addBubble("assistant", data.reply, data.tools_used || []);
+          await loadStats();
+        }
+      } catch (err) {
+        thinkingBubble.remove();
+        addBubble("assistant", "Network error: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function handleChatSubmit(e) {
+      e.preventDefault();
+      sendMessage(document.getElementById("chatInput").value);
+    }
+
+    function sendQuick(text) {
+      sendMessage(text);
+    }
+
+    async function updateReadiness() {
+      const sleep = parseFloat(document.getElementById("inSleep").value);
+      const soreness = parseInt(document.getElementById("inSoreness").value, 10);
+      const volume = parseFloat(document.getElementById("inVolume").value);
+      const rest = parseInt(document.getElementById("inRest").value, 10);
+
+      document.getElementById("valSleep").textContent = `${sleep} h`;
+      document.getElementById("valSoreness").textContent = soreness;
+      document.getElementById("valVolume").textContent = `${volume} kg`;
+      document.getElementById("valRest").textContent = `${rest} day${rest === 1 ? "" : "s"}`;
+
+      const res = await fetch("/api/readiness", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sleep_hours: sleep,
+          soreness: soreness,
+          yesterday_volume: volume,
+          days_since_rest: rest,
+        }),
+      });
+      const data = await res.json();
+
+      const scoreEl = document.getElementById("simScore");
+      const advEl = document.getElementById("simAdvice");
+      scoreEl.textContent = `${data.score}/100`;
+      advEl.textContent = data.advice;
+
+      const good = data.score >= 50;
+      scoreEl.style.color = good ? "var(--green)" : "var(--red)";
+      advEl.style.background = good ? "rgba(34, 197, 94, 0.16)" : "rgba(239, 68, 68, 0.16)";
+      advEl.style.color = good ? "#86efac" : "#fca5a5";
+    }
+
+    loadStats();
+  </script>
+</body>
+</html>
