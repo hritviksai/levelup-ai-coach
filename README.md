@@ -1,6 +1,10 @@
 # LevelUp — Autonomous Gamified AI Fitness & Training Coach
 
-An end-to-end AI/ML engineering project combining **Classic Machine Learning**, **Local LLMs**, **Metadata-Filtered RAG**, **Model Context Protocol (MCP)**, **Autonomous Agents**, **Scheduled Automation**, and **QLoRA Fine-Tuning**.
+An end-to-end AI/ML engineering project combining **Classic Machine Learning**, **Local & Cloud LLMs**, **Metadata-Filtered RAG**, **Model Context Protocol (MCP)**, **Autonomous Agents**, **Scheduled Automation**, **QLoRA Fine-Tuning**, **FastAPI REST APIs**, and **Docker**.
+
+- **Live Web App (Render Docker):** **[https://levelup-ai-coach.onrender.com](https://levelup-ai-coach.onrender.com)** *(free tier may take ~30–45s to wake from sleep)*
+- **Interactive API Docs:** **[https://levelup-ai-coach.onrender.com/docs](https://levelup-ai-coach.onrender.com/docs)**
+- **Fine-Tuned Model (Hugging Face):** **[Hritsss/levelup-qwen-1.5b-gguf](https://huggingface.co/Hritsss/levelup-qwen-1.5b-gguf)**
 
 ## Architecture
 
@@ -15,6 +19,9 @@ An end-to-end AI/ML engineering project combining **Classic Machine Learning**, 
 | **7. Headless Automation** | `auto_briefing.py` | Non-interactive MCP workflow generating `daily_briefing.md`, schedulable via Windows Task Scheduler. |
 | **8. QLoRA Fine-Tuning** | `prepare_finetune_data.py`, `train_qlora.py`, `Modelfile` | Generates 100 `.jsonl` chat pairs (`80` train / `20` val), fine-tunes `Qwen/Qwen2.5-1.5B-Instruct` with 4-bit QLoRA, and deploys to local Ollama (`levelup-qwen`). |
 | **9. Evaluation Suite** | `eval_parser.py` | Benchmarks base `llama3.2` (3B) vs. fine-tuned `levelup-qwen` (1.5B) on 20 unseen validation examples. |
+| **10. REST API Backend** | `api.py` | FastAPI backend exposing `GET /api/stats`, `POST /api/readiness`, and `POST /api/chat` (connecting `google-genai` Gemini to `mcp_server.py`). |
+| **11. Gaming RPG Frontend** | `static/index.html` | Dark-mode RPG dashboard with XP progress bar, Volume chart, Quick Quests, AI Coach chat, and live ML Readiness sliders. |
+| **12. Container & Hosting** | `Dockerfile`, `.dockerignore` | Packages the Python 3.12 Linux environment, pre-trained `.joblib`, and ChromaDB embeddings for consistent cloud deployment on Render. |
 
 ## Observed Results & Benchmarks
 
@@ -80,6 +87,17 @@ Use this path if you just want to run **LevelUp** right away using the published
      ```powershell
      python eval_parser.py
      ```
+   - **Web UI + REST API Locally** *(requires a free `GEMINI_API_KEY` from Google AI Studio)*:
+     ```powershell
+     $env:GEMINI_API_KEY = "YOUR_GEMINI_KEY"
+     uvicorn api:app --reload
+     ```
+     Open `http://127.0.0.1:8000` for the Gaming UI, or `http://127.0.0.1:8000/docs` for Swagger API docs.
+   - **Run Inside Docker Locally**:
+     ```powershell
+     docker build -t levelup-coach .
+     docker run --rm -p 8000:8000 -e GEMINI_API_KEY="YOUR_GEMINI_KEY" levelup-coach
+     ```
 
 ---
 
@@ -107,3 +125,7 @@ Follow this order (after completing **Step 1** and `ollama pull llama3.2` from *
    - *Why:* Prompting a base 3B model isn't always consistent on strict `snake_case` and empty `notes`. `prepare_finetune_data.py` builds 100 `.jsonl` chat examples (`80` train / `20` val), and `train_qlora.py` fine-tunes `Qwen/Qwen2.5-1.5B-Instruct` in 4-bit on a >=12 GB GPU (e.g., Google Colab free T4), which is then merged and exported to `levelup-qwen.gguf` (`q8_0`) for local Ollama via `Modelfile`.
 10. **Evaluation Benchmark (`python eval_parser.py`):**
     - *Why:* Measures real accuracy on the 20 unseen validation examples (`Valid JSON`, `Exact Numbers`, `Exact snake_case`, `Clean Notes`) instead of guessing whether fine-tuning helped.
+11. **FastAPI REST Backend + Gaming RPG Frontend (`api.py` & `static/index.html`):**
+    - *Why:* Turns the terminal agent into a real web service (`GET /api/stats`, `POST /api/readiness`, `POST /api/chat`) using Google AI Studio (`google-genai`) + MCP so it runs on lightweight cloud servers without needing a local GPU.
+12. **Containerization & Cloud Hosting (`Dockerfile` & `.dockerignore`):**
+    - *Why:* Packages Python 3.12, dependencies, `readiness_model.joblib`, and `chroma_db/` into a single reproducible Linux image deployed live on Render.
